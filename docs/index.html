@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Copilot Connectivity Check</title>
+  <meta name="description" content="Free, no-login browser check for GitHub Copilot network connectivity, plus optional local diagnostic scripts.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap">
+      <h1>Copilot Connectivity Check</h1>
+      <p class="lead">Find out whether your network can reach the services GitHub Copilot needs. No sign-in, no data sent to anyone—everything runs in your browser.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="card" aria-labelledby="step1">
+      <h2 id="step1"><span class="step">1</span> Run the browser check</h2>
+      <div class="controls">
+        <label>Copilot plan
+          <select id="plan">
+            <option value="any">Not sure / check all</option>
+            <option value="individual">Free, Pro, or Pro+</option>
+            <option value="business">Business</option>
+            <option value="enterprise">Enterprise</option>
+          </select>
+        </label>
+        <label>GHE.com subdomain <span class="muted">(optional, data residency only)</span>
+          <input id="ghe" type="text" placeholder="e.g. octocorp" autocomplete="off" spellcheck="false">
+        </label>
+        <button id="run" class="primary">Run check</button>
+      </div>
+      <p id="summary" class="summary" role="status" aria-live="polite"></p>
+      <div id="results" class="results"></div>
+      <div id="report-actions" class="actions" hidden>
+        <button id="copy">Copy report</button>
+        <button id="download-md">Download report (.md)</button>
+        <button id="download-json">Download report (.json)</button>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="step2">
+      <h2 id="step2"><span class="step">2</span> Understand the results</h2>
+      <ul class="legend">
+        <li><span class="badge ok">Reachable</span> Your browser opened an HTTPS connection to the host.</li>
+        <li><span class="badge fail">Blocked</span> The request failed (DNS, firewall, proxy block, or TLS error). Ask your network team to allow this host.</li>
+        <li><span class="badge warn">Slow</span> Reachable, but took more than 3 seconds. Copilot may feel sluggish or time out.</li>
+      </ul>
+      <div class="note">
+        <strong>What a browser cannot check:</strong> browsers hide DNS results, TLS certificate details, and HTTP status codes from cross-site requests, and they use <em>your browser's</em> proxy settings—not your editor's. A green result here does not guarantee VS Code, JetBrains, or the Copilot CLI can connect. Use the local scripts below for a deeper check.
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="step3">
+      <h2 id="step3"><span class="step">3</span> Optional: run a deeper local check</h2>
+      <p>These scripts run on your machine and test DNS, TCP/TLS on port 443, certificate issuer (to detect TLS inspection proxies), and proxy settings. They only print results—nothing is uploaded. Read them before running.</p>
+      <div class="scripts">
+        <div>
+          <h3>macOS / Linux</h3>
+          <a class="button" href="scripts/copilot-check.sh" download>Download copilot-check.sh</a>
+          <pre><code>bash copilot-check.sh &gt; copilot-report.md</code></pre>
+        </div>
+        <div>
+          <h3>Windows (PowerShell)</h3>
+          <a class="button" href="scripts/copilot-check.ps1" download>Download copilot-check.ps1</a>
+          <pre><code>powershell -ExecutionPolicy Bypass -File .\copilot-check.ps1 &gt; copilot-report.md</code></pre>
+        </div>
+      </div>
+      <p class="muted">Behind a proxy? Set <code>HTTPS_PROXY</code> before running (for example <code>HTTPS_PROXY=http://proxy.example.com:8080</code>) so the script tests the same path your editor uses.</p>
+    </section>
+
+    <section class="card" aria-labelledby="step4">
+      <h2 id="step4"><span class="step">4</span> Fix common problems</h2>
+      <ul>
+        <li>Share the blocked hosts with your network admin and point them to the <a href="https://docs.github.com/en/copilot/reference/copilot-allowlist-reference">Copilot allowlist reference</a>.</li>
+        <li>Configure your editor's proxy and certificates: <a href="https://docs.github.com/en/copilot/how-tos/configure-personal-settings/configure-network-settings">Configuring network settings for GitHub Copilot</a>.</li>
+        <li>Troubleshooting guide: <a href="https://docs.github.com/en/copilot/how-tos/troubleshoot-copilot/troubleshoot-network-errors">Troubleshooting network errors for GitHub Copilot</a>.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="wrap muted">
+    Community tool, not affiliated with or endorsed by GitHub. Source: <a href="https://github.com/danicaokamoto/copilot-connectivity-check">danicaokamoto/copilot-connectivity-check</a> · MIT License
+  </footer>
+
+  <script src="endpoints.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

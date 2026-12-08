@@ -1,0 +1,29 @@
+name: Test diagnostic scripts
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+jobs:
+  bash:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash -n docs/scripts/copilot-check.sh
+      - run: bash docs/scripts/copilot-check.sh | tee report.md
+      - run: grep -q '^## Summary' report.md
+  powershell:
+    strategy:
+      matrix:
+        shell: [pwsh, powershell]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run script
+        shell: ${{ matrix.shell }}
+        run: |
+          ./docs/scripts/copilot-check.ps1 | Tee-Object -FilePath report.md
+          if (-not (Select-String -Path report.md -Pattern '^## Summary' -Quiet)) { exit 1 }
