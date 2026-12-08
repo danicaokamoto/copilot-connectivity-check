@@ -16,14 +16,16 @@ jobs:
       - run: bash docs/scripts/copilot-check.sh | tee report.md
       - run: grep -q '^## Summary' report.md
   powershell:
-    strategy:
-      matrix:
-        shell: [pwsh, powershell]
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Run script
-        shell: ${{ matrix.shell }}
+      - name: Run with PowerShell 7
+        shell: pwsh
         run: |
           ./docs/scripts/copilot-check.ps1 | Tee-Object -FilePath report.md
           if (-not (Select-String -Path report.md -Pattern '^## Summary' -Quiet)) { exit 1 }
+      - name: Run with Windows PowerShell 5.1
+        shell: powershell
+        run: |
+          ./docs/scripts/copilot-check.ps1 | Tee-Object -FilePath report51.md
+          if (-not (Select-String -Path report51.md -Pattern '^## Summary' -Quiet)) { exit 1 }
