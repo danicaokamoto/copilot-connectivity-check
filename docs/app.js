@@ -1,6 +1,7 @@
 (function () {
   "use strict";
 
+  const VERSION = "2.0.0";
   const TIMEOUT_MS = 10000;
   const SLOW_MS = 3000;
   const $ = (id) => document.getElementById(id);
@@ -18,7 +19,7 @@
       list.push(
         { group: "GHE.com (data residency)", host: `${sub}.ghe.com`, url: `https://${sub}.ghe.com/login`, purpose: "Sign in to your GHE.com enterprise" },
         { group: "GHE.com (data residency)", host: `api.${sub}.ghe.com`, url: `https://api.${sub}.ghe.com/`, purpose: "API for your GHE.com enterprise" },
-        { group: "GHE.com (data residency)", host: `copilot-proxy.${sub}.ghe.com`, url: `https://copilot-proxy.${sub}.ghe.com/`, purpose: "Copilot service for your GHE.com enterprise" }
+        { group: "GHE.com (data residency)", host: `copilot-proxy.${sub}.ghe.com`, url: `https://copilot-proxy.${sub}.ghe.com/_ping`, purpose: "Copilot service for your GHE.com enterprise" }
       );
     }
     return list;
@@ -41,6 +42,32 @@
     } finally {
       clearTimeout(timer);
     }
+  }
+
+  // api.github.com allows CORS and exposes X-GitHub-Request-Id, which GitHub engineers
+  // can use to find this exact request in server logs.
+  async function apiRequestId() {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+    try {
+      const res = await fetch("https://api.github.com/zen", { cache: "no-store", credentials: "omit", signal: controller.signal });
+      return { status: res.status, requestId: res.headers.get("x-github-request-id") || "not exposed" };
+    } catch (err) {
+      return { status: 0, requestId: "request failed" };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function environment() {
+    const c = navigator.connection || {};
+    return {
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      localTime: new Date().toString(),
+      online: navigator.onLine,
+      connection: c.effectiveType ? `${c.effectiveType}, ~${c.downlink} Mbps, RTT ${c.rtt} ms` : "unknown",
+      language: navigator.language
+    };
   }
 
   const BADGE = {
@@ -84,19 +111,46 @@
   }
 
   function toMarkdown(report) {
+    const cell = (v) => String(v == null ? "" : v).replace(/\|/g, "\\|");
+    const env = report.environment;
+    const blocked = report.results.filter((r) => r.status === "blocked");
     const lines = [
-      "# Copilot Connectivity Check report",
+      "# Copilot Connectivity Check - browser report",
       "",
-      `- Date: ${report.date}`,
-      `- Plan: ${report.plan}`,
-      `- Browser: ${report.userAgent}`,
-      `- Summary: ${report.summary}`,
+      `- Generated: ${report.date} (time zone ${env.timezone})`,
+      `- Tool: browser check v${report.version} (${report.page})`,
+      `- Plan: ${report.plan}${report.ghe ? ` / GHE.com subdomain: ${report.ghe}` : ""}`,
+      `- Result: **${report.summary}**`,
       "",
-      "| Host | Used for | Result | Time (ms) | Detail |",
-      "|---|---|---|---|---|"
+      "## Findings",
+      ""
     ];
-    report.results.forEach((r) => lines.push(`| ${r.host} | ${r.purpose} | ${r.status} | ${r.ms} | ${r.detail || ""} |`));
-    lines.push("", "_Browser-only check. DNS, TLS certificate, and editor proxy settings were not verified._");
+    if (blocked.length) {
+      lines.push(`- **FAIL** - Not reachable from this browser (${blocked.length}): ${blocked.map((r) => r.host).join(", ")}`);
+      lines.push("  - Next step: run the local script (copilot-check.sh / copilot-check.ps1) to see whether this is a proxy block, proxy authentication, TLS inspection or DNS problem.");
+      lines.push("  - Allowlist reference: https://docs.github.com/en/copilot/reference/copilot-allowlist-reference");
+    } else {
+      lines.push("- No problems detected from this browser.");
+    }
+    lines.push(
+      "",
+      "## Environment",
+      "",
+      "| Item | Value |",
+      "|---|---|",
+      `| Browser | ${cell(report.userAgent)} |`,
+      `| Online | ${env.online} |`,
+      `| Network (browser estimate) | ${cell(env.connection)} |`,
+      `| Language | ${env.language} |`,
+      `| api.github.com request | HTTP ${report.api.status}, x-github-request-id \`${cell(report.api.requestId)}\` |`,
+      "",
+      "## Endpoint results",
+      "",
+      "| Host | Used for | Result | Time (ms) | URL | Detail |",
+      "|---|---|---|---|---|---|"
+    );
+    report.results.forEach((r) => lines.push(`| ${r.host} | ${cell(r.purpose)} | ${r.status} | ${r.ms} | ${r.url} | ${cell(r.detail || "")} |`));
+    lines.push("", "_Browser-only check: uses the browser's proxy settings, and cannot see DNS answers, certificate issuers or proxy error codes. Run the local script for those._");
     return lines.join("\n");
   }
 
@@ -124,12 +178,13 @@
     $("summary").textContent = `Checking ${endpoints.length} hosts…`;
     const cells = renderTable(endpoints);
 
+    const apiPromise = apiRequestId();
     const results = await Promise.all(endpoints.map(async (e, i) => {
       const r = await probe(e);
       cells[i].result.replaceChildren(badge(r.status));
       if (r.detail) cells[i].result.append(el("div", { class: "muted" }, r.detail));
       cells[i].time.textContent = `${r.ms} ms`;
-      return { host: e.host, purpose: e.purpose, ...r };
+      return { host: e.host, purpose: e.purpose, url: e.url, ...r };
     }));
 
     const blocked = results.filter((r) => r.status === "blocked");
@@ -143,8 +198,13 @@
 
     lastReport = {
       tool: "copilot-connectivity-check",
+      version: VERSION,
+      page: location.href.split(/[?#]/)[0],
       date: new Date().toISOString(),
       plan: $("plan").selectedOptions[0].textContent,
+      ghe: $("ghe").value.trim().toLowerCase(),
+      environment: environment(),
+      api: await apiPromise,
       userAgent: navigator.userAgent,
       summary,
       results
