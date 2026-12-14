@@ -57,7 +57,13 @@ h3 { margin: 0 0 10px; font-size: .95rem; font-weight: 600; }
 /* Form */
 .controls { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; padding: 16px; background: var(--subtle); border: 1px solid var(--border-muted); border-radius: 6px; }
 label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: .875rem; }
-select, input { font: inherit; font-size: .9rem; height: 36px; padding: 0 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--fg); min-width: 240px; }
+select, input { font: inherit; font-size: .9rem; font-weight: 400; height: 36px; padding: 0 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--fg); min-width: 240px; }
+select { -webkit-appearance: none; appearance: none; padding-right: 36px; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath fill='%2359636e' d='M4.427 7.427l3.396 3.396a.25.25 0 0 0 .354 0l3.396-3.396A.25.25 0 0 0 11.396 7H4.604a.25.25 0 0 0-.177.427z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center; background-size: 16px; }
+@media (prefers-color-scheme: dark) {
+  select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath fill='%239198a1' d='M4.427 7.427l3.396 3.396a.25.25 0 0 0 .354 0l3.396-3.396A.25.25 0 0 0 11.396 7H4.604a.25.25 0 0 0-.177.427z'/%3E%3C/svg%3E"); }
+}
 button, .button { font: inherit; font-size: .875rem; font-weight: 500; height: 36px; padding: 0 16px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--fg); cursor: pointer; display: inline-flex; align-items: center; gap: 8px; text-decoration: none; transition: background-color .12s, border-color .12s; }
 button:hover, .button:hover { background: var(--subtle); border-color: var(--muted); text-decoration: none; }
 button.primary { background: var(--primary); border-color: rgba(31, 35, 40, .15); color: #fff; font-weight: 600; }
