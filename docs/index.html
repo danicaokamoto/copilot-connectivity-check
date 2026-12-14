@@ -10,16 +10,36 @@
   <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
   <link rel="icon" type="image/png" sizes="192x192" href="favicon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <meta name="theme-color" content="#0d1117">
+  <meta name="theme-color" content="#24292f">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header class="hero">
-    <div class="wrap">
-      <h1>Copilot Connectivity Check</h1>
-      <p class="lead">Find out whether your network can reach the services GitHub Copilot needs. No sign-in, no data sent to anyone—everything runs in your browser.</p>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="./" aria-label="Copilot Connectivity Check home">
+        <img src="favicon-32.png" width="24" height="24" alt="">
+        <span>Copilot Connectivity Check</span>
+      </a>
+      <nav class="topnav" aria-label="Resources">
+        <a href="https://docs.github.com/en/copilot/reference/copilot-allowlist-reference">Allowlist reference</a>
+        <a href="https://docs.github.com/en/copilot/how-tos/troubleshoot-copilot/troubleshoot-network-errors">Troubleshooting</a>
+        <a href="https://github.com/danicaokamoto/copilot-connectivity-check">Source</a>
+      </nav>
     </div>
   </header>
+
+  <section class="intro">
+    <div class="wrap">
+      <p class="eyebrow">Network diagnostics</p>
+      <h1>Check your network for GitHub Copilot</h1>
+      <p class="lead">Test whether this device can reach the services GitHub Copilot depends on. No sign-in is required, and results stay in your browser until you choose to share them.</p>
+      <ul class="facts">
+        <li>Runs in your browser</li>
+        <li>No data collected</li>
+        <li>Shareable Markdown report</li>
+      </ul>
+    </div>
+  </section>
 
   <main class="wrap">
     <section class="card" aria-labelledby="step1">
@@ -33,7 +53,7 @@
             <option value="enterprise">Enterprise</option>
           </select>
         </label>
-        <label>GHE.com subdomain <span class="muted">(optional, data residency only)</span>
+        <label><span>GHE.com subdomain <span class="muted">(optional, data residency)</span></span>
           <input id="ghe" type="text" placeholder="e.g. octocorp" autocomplete="off" spellcheck="false">
         </label>
         <button id="run" class="primary">Run check</button>
